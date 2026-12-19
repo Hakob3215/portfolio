@@ -754,7 +754,7 @@ function App() {
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       maxScrollRef.current = maxScroll;
 
-      if (maxScroll <= 0) {
+      if (maxScroll <= 0 || window.innerWidth <= 900) {
         // Mobile locked-scroll mode: animate scrollProgress directly without
         // touchstart-interrupt freezing halfway between scenes
         const startP = scrollProgressRef.current;
@@ -838,7 +838,7 @@ function App() {
     const readScroll = () => {
       scrollRaf = null;
       const maxScroll = maxScrollRef.current;
-      if (maxScroll <= 0) return;
+      if (maxScroll <= 0 || window.innerWidth <= 900) return;
       const p = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       pushProgress(p);
     };
@@ -915,7 +915,7 @@ function App() {
     let startScrollTop = 0;
 
     const onTouchStart = (e) => {
-      if (maxScrollRef.current > 0 || e.touches.length !== 1) {
+      if (window.innerWidth > 900 || e.touches.length !== 1) {
         swipeActive = false;
         return;
       }
@@ -967,7 +967,7 @@ function App() {
       const dy = touch.clientY - startY;
       const elapsed = performance.now() - startTime;
 
-      if (elapsed > 900 || Math.abs(dy) < 48 || Math.abs(dy) < Math.abs(dx) * 1.25) {
+      if (elapsed > 900 || Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx) * 1.2) {
         return;
       }
 

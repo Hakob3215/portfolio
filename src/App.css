@@ -632,6 +632,8 @@
   body {
     overflow: hidden;
     height: 100%;
+    overscroll-behavior: none;
+    scroll-snap-type: none;
   }
 
   .scroll-track {
