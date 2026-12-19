@@ -6647,10 +6647,18 @@ function StageCanvas({ scrollProgress, subscribeScroll, getScroll, loopZooAnimal
     ];
     statues[3].syncAnimals(loopZooRef.current, 0);
 
-    // Pre-compile shaders once, then keep off-screen statues detached from scene
-    // so Scene.updateMatrixWorld() never traverses invisible statue subtrees!
+    // Warm up main + shadow-depth shader programs, shadow FBO, VBOs, and textures
+    // via a 1x1-pixel scissored render before detaching off-screen statues.
+    // (renderer.compile alone skips shadow-map depth shaders and GPU buffer/texture uploads,
+    // which otherwise stall the very first swipe down on battery/low-power P-states.)
     for (let i = 0; i < statues.length; i++) scene.add(statues[i].root);
     renderer.compile(scene, camera);
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, 1, 1);
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.render(scene, camera);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, width, height);
     const statueMounted = [true, true, true, true];
     for (let i = 0; i < statues.length; i++) {
       scene.remove(statues[i].root);
