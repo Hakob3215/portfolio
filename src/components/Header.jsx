@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import resumePdf from '../assets/Hakob_Atajyan_R.pdf';
 
 const NAV_ITEMS = [
@@ -9,13 +9,39 @@ const NAV_ITEMS = [
   { label: 'Background', progress: 1.0, sceneIdx: 5 },
 ];
 
-function Header({ onNavigate, currentSceneIndex, totalScenes, onPrev, onNext }) {
+const Header = React.memo(function Header({
+  onNavigate,
+  currentSceneIndex,
+  totalScenes,
+  onPrev,
+  onNext,
+}) {
+  const handleNavClick = useCallback(
+    (e) => {
+      const progress = Number(e.currentTarget.dataset.progress);
+      if (!Number.isNaN(progress)) {
+        onNavigate(progress);
+      }
+    },
+    [onNavigate]
+  );
+
   return (
     <header className="site-header">
-      <button type="button" className="nav-brand chrome-subtle nav-btn desktop-only" onClick={() => onNavigate(0)}>
+      <button
+        type="button"
+        className="nav-brand chrome-subtle nav-btn desktop-only"
+        data-progress="0"
+        onClick={handleNavClick}
+      >
         Hakob Atajyan
       </button>
-      <button type="button" className="nav-btn mobile-only" onClick={() => onNavigate(0)}>
+      <button
+        type="button"
+        className="nav-btn mobile-only"
+        data-progress="0"
+        onClick={handleNavClick}
+      >
         Top
       </button>
 
@@ -24,8 +50,9 @@ function Header({ onNavigate, currentSceneIndex, totalScenes, onPrev, onNext }) 
           <button
             key={item.label}
             type="button"
-            className={`nav-btn ${currentSceneIndex === item.sceneIdx ? 'is-active' : ''}`}
-            onClick={() => onNavigate(item.progress)}
+            className={currentSceneIndex === item.sceneIdx ? 'nav-btn is-active' : 'nav-btn'}
+            data-progress={item.progress}
+            onClick={handleNavClick}
           >
             {item.label}
           </button>
@@ -59,6 +86,6 @@ function Header({ onNavigate, currentSceneIndex, totalScenes, onPrev, onNext }) 
       </a>
     </header>
   );
-}
+});
 
 export default Header;

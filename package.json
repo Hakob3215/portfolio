@@ -15,7 +15,6 @@
   "dependencies": {
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-intersection-observer": "^10.0.0",
     "three": "^0.170.0"
   },
   "devDependencies": {
