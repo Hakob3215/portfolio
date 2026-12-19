@@ -9,12 +9,14 @@ const NAV_ITEMS = [
   { label: 'Background', progress: 1.0, sceneIdx: 5 },
 ];
 
+const MOBILE_DOTS = [
+  { label: 'Intro', progress: 0, sceneIdx: 0 },
+  ...NAV_ITEMS,
+];
+
 const Header = React.memo(function Header({
   onNavigate,
   currentSceneIndex,
-  totalScenes,
-  onPrev,
-  onNext,
 }) {
   const handleNavClick = useCallback(
     (e) => {
@@ -59,26 +61,18 @@ const Header = React.memo(function Header({
         ))}
       </nav>
 
-      <div className="mobile-nav-controls">
-        <button
-          type="button"
-          className="nav-btn"
-          disabled={currentSceneIndex === 0}
-          onClick={onPrev}
-        >
-          &larr; Prev
-        </button>
-        <span className="mobile-stage-counter">
-          {currentSceneIndex + 1} / {totalScenes}
-        </span>
-        <button
-          type="button"
-          className="nav-btn"
-          disabled={currentSceneIndex === totalScenes - 1}
-          onClick={onNext}
-        >
-          Next &rarr;
-        </button>
+      <div className="mobile-nav-controls" role="navigation" aria-label="Scene navigation">
+        {MOBILE_DOTS.map((dot) => (
+          <button
+            key={dot.sceneIdx}
+            type="button"
+            className={currentSceneIndex === dot.sceneIdx ? 'mobile-stage-dot is-active' : 'mobile-stage-dot'}
+            data-progress={dot.progress}
+            onClick={handleNavClick}
+            aria-label={`Go to ${dot.label}`}
+            aria-current={currentSceneIndex === dot.sceneIdx ? 'step' : undefined}
+          />
+        ))}
       </div>
 
       <a href={resumePdf} target="_blank" rel="noopener noreferrer" className="nav-cta">

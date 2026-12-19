@@ -212,9 +212,6 @@ const ConnectedHeader = React.memo(function ConnectedHeader({
   subscribeScene,
   getScene,
   onNavigate,
-  totalScenes,
-  onPrev,
-  onNext,
 }) {
   const [currentSceneIndex, setCurrentSceneIndex] = useState(getScene);
 
@@ -227,9 +224,6 @@ const ConnectedHeader = React.memo(function ConnectedHeader({
     <Header
       onNavigate={onNavigate}
       currentSceneIndex={currentSceneIndex}
-      totalScenes={totalScenes}
-      onPrev={onPrev}
-      onNext={onNext}
     />
   );
 });
@@ -761,12 +755,12 @@ function App() {
       maxScrollRef.current = maxScroll;
 
       if (maxScroll <= 0) {
-        // Mobile locked-scroll mode: animate scrollProgress directly
+        // Mobile locked-scroll mode: animate scrollProgress directly without
+        // touchstart-interrupt freezing halfway between scenes
         const startP = scrollProgressRef.current;
         const distP = targetProgress - startP;
         if (Math.abs(distP) < 0.002) return;
         isProgrammaticRef.current = true;
-        attachInterruptListeners();
         const startTime = performance.now();
         const stepProgress = (now) => {
           const t = Math.min(1, (now - startTime) / duration);
@@ -775,7 +769,6 @@ function App() {
             animRafRef.current = requestAnimationFrame(stepProgress);
           } else {
             animRafRef.current = null;
-            detachInterruptListeners();
             isProgrammaticRef.current = false;
           }
         };
@@ -912,6 +905,102 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [stepScene]);
 
+  // Mobile vertical swipe navigation (matches laptop vertical scroll-snap feel)
+  useEffect(() => {
+    let swipeActive = false;
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let scrollBox = null;
+    let startScrollTop = 0;
+
+    const onTouchStart = (e) => {
+      if (maxScrollRef.current > 0 || e.touches.length !== 1) {
+        swipeActive = false;
+        return;
+      }
+      const target = e.target;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.closest?.('.site-header, .zoo-input-wrap'))
+      ) {
+        swipeActive = false;
+        return;
+      }
+      // Preserve single-finger 3D drag/draw on NeuroCraft (scene 1) & LoopZoo (scene 4) canvas
+      const sceneIdx = currentSceneIdxRef.current;
+      if (target && target.tagName === 'CANVAS' && (sceneIdx === 1 || sceneIdx === 4)) {
+        swipeActive = false;
+        return;
+      }
+
+      const touch = e.touches[0];
+      swipeActive = true;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startTime = performance.now();
+
+      const candidate = target?.closest?.('.stage-project, .stage-info') || null;
+      if (candidate && candidate.scrollHeight > candidate.clientHeight + 2) {
+        scrollBox = candidate;
+        startScrollTop = candidate.scrollTop;
+      } else {
+        scrollBox = null;
+        startScrollTop = 0;
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (swipeActive && e.touches.length > 1) {
+        swipeActive = false;
+      }
+    };
+
+    const onTouchEnd = (e) => {
+      if (!swipeActive || e.changedTouches.length === 0) return;
+      swipeActive = false;
+
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      const elapsed = performance.now() - startTime;
+
+      if (elapsed > 900 || Math.abs(dy) < 48 || Math.abs(dy) < Math.abs(dx) * 1.25) {
+        return;
+      }
+
+      if (scrollBox) {
+        if (dy < 0) {
+          // Swiping up -> next scene only if already at bottom of scrollable text
+          const atBottom = startScrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 6;
+          if (!atBottom) return;
+        } else {
+          // Swiping down -> prev scene only if already at top of scrollable text
+          if (startScrollTop > 6) return;
+        }
+      }
+
+      stepScene(dy < 0 ? 1 : -1);
+    };
+
+    const onTouchCancel = () => {
+      swipeActive = false;
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
+    };
+  }, [stepScene]);
+
   const handleHeaderNavigate = useCallback(
     (prog) => {
       const idx = SCENE_STOPS.indexOf(prog);
@@ -952,9 +1041,6 @@ function App() {
         subscribeScene={subscribeScene}
         getScene={getScene}
         onNavigate={handleHeaderNavigate}
-        totalScenes={SCENE_STOPS.length}
-        onPrev={handlePrev}
-        onNext={handleNext}
       />
 
       {/* Native CSS scroll-snap track driving the single stage */}
